@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sliders, Eye, AlertTriangle } from 'lucide-react';
+import { Sliders, AlertTriangle } from 'lucide-react';
 
 export default function InspectionPreferences({
   confidenceThreshold,

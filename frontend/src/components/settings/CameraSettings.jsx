@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, Radio, Check, RefreshCw } from 'lucide-react';
+import { Camera, RefreshCw } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 
 export default function CameraSettings({
@@ -53,19 +53,12 @@ export default function CameraSettings({
           </span>
         </div>
 
-        {testResult && (
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-xs flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            <span>{testResult.message}</span>
-          </div>
-        )}
-
         <div className="pt-2 flex justify-end">
           <button
             disabled
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition-colors border border-slate-200"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${testing ? 'animate-spin text-blue-600' : ''}`} />
+            <RefreshCw className="w-3.5 h-3.5" />
             <span>Unavailable</span>
           </button>
         </div>

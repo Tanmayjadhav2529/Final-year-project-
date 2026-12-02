@@ -17,17 +17,14 @@ export default function SettingsPage() {
     setStreamUrl
   } = useInspection();
 
-  const { autoRefreshInterval, setAutoRefreshInterval, components } = useSystem();
+  const { autoRefreshInterval, setAutoRefreshInterval } = useSystem();
 
-  const [cameraSource, setCameraSource] = useState('gige_stream');
+  const [cameraSource, setCameraSource] = useState('unavailable');
   const [autoScroll, setAutoScroll] = useState(true);
   const [operatorName, setOperatorName] = useState('Station 1 - Lead Inspector');
 
   const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
   const wsUrl = 'Unavailable';
-
-  const cameraComponent = components.find(c => c.id === 'camera');
-  const mqttComponent = components.find(c => c.id === 'mqtt');
 
   return (
     <div className="space-y-6">
