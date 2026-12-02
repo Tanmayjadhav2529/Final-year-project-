@@ -7,7 +7,7 @@ export default function DetectionList({
   detections = [],
   hoveredId = null,
   onHover = () => {},
-  confidenceThreshold = 0.40,
+  confidenceThreshold = 0.5,
   onChangeThreshold = null
 }) {
   return (

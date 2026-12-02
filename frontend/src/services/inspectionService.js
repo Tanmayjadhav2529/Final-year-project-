@@ -8,13 +8,24 @@ export function normalizeInspection(record) {
     bbox: defect.bbox
   }));
 
+  let imageUrl = record.image_url || null;
+  if (imageUrl) {
+    if (imageUrl.startsWith('/')) {
+      const baseUrl = apiClient.defaults.baseURL.replace(/\/$/, '');
+      imageUrl = `${baseUrl}${imageUrl}`;
+    } else if (!/^https?:\/\//i.test(imageUrl)) {
+      const baseUrl = apiClient.defaults.baseURL.replace(/\/$/, '');
+      imageUrl = `${baseUrl}/${imageUrl.replace(/^\/+/, '')}`;
+    }
+  }
+
   return {
     ...record,
     inspection_id: record.id || record.inspection_id,
     product_id: record.product_id || 'N/A',
     result: record.result || record.verdict || (detections.length ? 'BAD' : 'GOOD'),
     detections,
-    image_url: record.image_url || null,
+    image_url: imageUrl,
     processing_time_ms: record.processing_time_ms ?? null
   };
 }
@@ -60,12 +71,13 @@ export async function getInspectionById(inspectionId) {
   return await apiClient.get(`/reports/${inspectionId}`);
 }
 
-export async function uploadInspection(file) {
+export async function uploadInspection(file, confidenceThreshold = 0.5) {
   if (!file) throw new Error('Select an image file to inspect.');
 
   const formData = new FormData();
   formData.append('file', file);
-  const data = await apiClient.post('/inspect/', formData, {
+  const threshold = Math.max(0, Math.min(1, confidenceThreshold));
+  const data = await apiClient.post(`/inspect/?confidence_threshold=${threshold}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   });
 

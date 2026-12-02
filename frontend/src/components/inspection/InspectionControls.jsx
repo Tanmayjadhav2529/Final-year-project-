@@ -6,7 +6,7 @@ export default function InspectionControls({
   isLoading = false,
   onClear = () => {},
   onUpload = () => {},
-  confidenceThreshold = 0.40,
+  confidenceThreshold = 0.5,
   onChangeThreshold = () => {}
 }) {
   return (

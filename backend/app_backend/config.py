@@ -20,3 +20,20 @@ MODEL_PATH = os.getenv(
 CONFIDENCE_THRESHOLD = float(
     os.getenv("CONFIDENCE_THRESHOLD", "0.5")
 )
+
+DEFAULT_ALLOWED_ORIGINS = (
+    "http://localhost:5173,"
+    "http://127.0.0.1:5173,"
+    "http://localhost:4173,"
+    "http://127.0.0.1:4173,"
+    "http://localhost:5174,"
+    "http://127.0.0.1:5174,"
+    "http://localhost:3000,"
+    "http://127.0.0.1:3000"
+)
+
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS).split(",")
+    if origin.strip()
+]

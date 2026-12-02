@@ -23,7 +23,8 @@ def test_get_report():
     assert "timestamp" in data
     assert "verdict" in data
     assert "defects" in data
-    assert "image_path" in data
+    assert "image_url" in data
+    assert "image_path" not in data
 
 
 def test_report_not_found():

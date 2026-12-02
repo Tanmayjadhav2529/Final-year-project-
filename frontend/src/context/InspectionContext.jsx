@@ -11,7 +11,7 @@ export function InspectionProvider({ children }) {
   const [error, setError] = useState(null);
 
   // User inspection preferences
-  const [confidenceThreshold, setConfidenceThreshold] = useState(0.40); // 40% default cutoff
+  const [confidenceThreshold, setConfidenceThreshold] = useState(0.5);
   const [showOverlay, setShowOverlay] = useState(true);
   const [streamUrl, setStreamUrl] = useState(''); // Live camera stream URL when configured
 
@@ -42,14 +42,14 @@ export function InspectionProvider({ children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const result = await uploadInspection(file);
+      const result = await uploadInspection(file, confidenceThreshold);
       setCurrentInspection(result);
     } catch (err) {
       setError(err.message || 'Failed to capture frame.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [confidenceThreshold]);
 
   const clearCurrentInspection = useCallback(() => {
     setCurrentInspection(null);

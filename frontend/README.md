@@ -4,6 +4,39 @@
 
 The frontend is built with **React 19**, **Vite**, **Tailwind CSS**, **React Router v7**, **Recharts**, **Lucide React**, and a resilient **WebSocket** event architecture.
 
+## Windows Setup and Run
+
+From the project root, activate the existing virtual environment if needed:
+
+```powershell
+& ".venv\Scripts\Activate.ps1"
+cd backend\app_backend
+python -m pip install -r ../requirements.txt
+python -m uvicorn main:app --reload --port 8001
+```
+
+If virtual environment activation is blocked, use the virtual environment Python executable directly:
+
+```powershell
+& "C:\Users\Tanmay Jadhav\Desktop\final year project\.venv\Scripts\python.exe" -m pip install -r "C:\Users\Tanmay Jadhav\Desktop\final year project\metal-defect-detection\backend\requirements.txt"
+& "C:\Users\Tanmay Jadhav\Desktop\final year project\.venv\Scripts\python.exe" -m uvicorn main:app --reload --port 8001
+```
+
+Set `frontend/.env` to:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8001
+VITE_USE_MOCK_DATA=false
+VITE_APP_VERSION=v1.0.0
+```
+
+Start the frontend from the project root:
+
+```powershell
+cd frontend
+npm run dev
+```
+
 ---
 
 ## 1. Project Architecture & Philosophy

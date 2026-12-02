@@ -14,12 +14,18 @@ def get_inspection_report(inspection_id: str):
 
     for inspection in inspections:
         if inspection["id"] == inspection_id:
+            inspection_id = inspection["id"]
+            image_path = inspection.get("image_path")
+            image_url = inspection.get("image_url")
+            if image_url is None and image_path:
+                image_url = f"/uploads/{os.path.basename(image_path)}"
+
             return {
-                "inspection_id": inspection["id"],
+                "inspection_id": inspection_id,
                 "timestamp": inspection["timestamp"],
                 "verdict": inspection["verdict"],
                 "defects": inspection.get("defects", []),
-                "image_path": inspection.get("image_path")
+                "image_url": image_url
             }
 
     return None

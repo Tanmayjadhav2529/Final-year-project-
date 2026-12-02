@@ -3,7 +3,7 @@ from typing import List, Dict, Any
 from config import CONFIDENCE_THRESHOLD
 
 
-def classify_detections(detections: List[Dict[str, Any]]) -> Dict[str, Any]:
+def classify_detections(detections: List[Dict[str, Any]], confidence_threshold: float = CONFIDENCE_THRESHOLD) -> Dict[str, Any]:
     """
     Convert YOLO detections into the standard backend format.
 
@@ -19,7 +19,7 @@ def classify_detections(detections: List[Dict[str, Any]]) -> Dict[str, Any]:
         confidence = float(detection["confidence"])
 
         # Ignore detections below our confidence threshold
-        if confidence < CONFIDENCE_THRESHOLD:
+        if confidence < confidence_threshold:
             continue
 
         defects.append({
