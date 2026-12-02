@@ -1,5 +1,5 @@
 import React from 'react';
-import { Server, Radio, Network, ShieldCheck, Lock } from 'lucide-react';
+import { Server, Lock } from 'lucide-react';
 
 export default function ConnectionSettings({
   apiBaseUrl,
@@ -63,11 +63,11 @@ export default function ConnectionSettings({
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-slate-600 font-medium">Architecture Pattern:</span>
-              <span className="font-semibold text-slate-800">React ↔ FastAPI ↔ Python MQTT Client</span>
+              <span className="font-semibold text-slate-800">Unavailable</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-600 font-medium">Fieldbus Connection:</span>
-              <span className="text-amber-700 font-semibold">{mqttStatus} (Factory Floor PLC)</span>
+              <span className="text-slate-600 font-semibold">{mqttStatus}</span>
             </div>
           </div>
         </div>

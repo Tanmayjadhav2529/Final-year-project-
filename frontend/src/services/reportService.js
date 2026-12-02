@@ -1,18 +1,10 @@
-import apiClient, { isMockMode } from './apiClient';
+import apiClient from './apiClient';
 
 export async function getInspectionReport(inspectionId) {
-  if (isMockMode) {
-    throw new Error('Report details are unavailable in mock mode.');
-  }
-
   return await apiClient.get(`/reports/${inspectionId}`);
 }
 
 export async function downloadInspectionPdf(inspectionId) {
-  if (isMockMode) {
-    throw new Error('PDF reports are unavailable in mock mode.');
-  }
-
   const response = await apiClient.get(`/reports/${inspectionId}/pdf`, {
     responseType: 'blob'
   });

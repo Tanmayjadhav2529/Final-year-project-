@@ -1,59 +1,27 @@
-import apiClient, { isMockMode } from './apiClient';
-import { MOCK_SYSTEM_COMPONENTS, MOCK_SYSTEM_LOGS } from '../data/mockSystemStatus';
-
-/**
- * Service for System Health, Device Heartbeats, and Diagnostic Event Logs
- */
+import apiClient from './apiClient';
 
 export async function getSystemStatus() {
-  if (isMockMode) {
-    return {
-      source: 'MOCK',
-      timestamp: new Date().toISOString(),
-      overall_status: 'Healthy',
-      components: MOCK_SYSTEM_COMPONENTS
-    };
-  }
-
-  // Real FastAPI call: GET /api/system/status
-  return await apiClient.get('/system/status');
+  return {
+    source: 'UNCONFIGURED',
+    timestamp: new Date().toISOString(),
+    overall_status: 'Unavailable',
+    components: [
+      { id: 'camera', name: 'Industrial Camera', status: 'Unavailable', details: 'Not configured' },
+      { id: 'mqtt', name: 'MQTT Broker', status: 'Unavailable', details: 'Not configured' },
+      { id: 'websocket', name: 'WebSocket Stream', status: 'Unavailable', details: 'Not configured' },
+      { id: 'fastapi', name: 'FastAPI Backend', status: 'Unavailable', details: 'Check /health' }
+    ]
+  };
 }
 
 export async function getSystemLogs() {
-  if (isMockMode) {
-    return {
-      source: 'MOCK',
-      logs: MOCK_SYSTEM_LOGS
-    };
-  }
-
-  // Real FastAPI call: GET /api/system/logs
-  return await apiClient.get('/system/logs');
+  return { source: 'UNCONFIGURED', logs: [] };
 }
 
 export async function checkBackendHealth() {
-  if (isMockMode) {
-    return {
-      source: 'MOCK',
-      status: 'ok',
-      version: '1.0.0-mock',
-      inference_ready: true,
-      mongodb_connected: true
-    };
-  }
-
-  // Real FastAPI call: GET /health
-  return await apiClient.get('/health', { baseURL: import.meta.env.VITE_API_BASE_URL?.replace('/api', '') || 'http://localhost:8000' });
+  return await apiClient.get('/health');
 }
 
-export async function reconnectComponent(componentId) {
-  if (isMockMode) {
-    return {
-      source: 'MOCK',
-      status: 'reconnected',
-      message: `Simulated reconnection to component '${componentId}' succeeded.`
-    };
-  }
-
-  return await apiClient.post(`/system/reconnect/${componentId}`);
+export async function reconnectComponent() {
+  return { success: false, status: 'Unavailable', message: 'No reconnection integration is configured.' };
 }

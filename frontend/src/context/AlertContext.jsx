@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getAlerts, acknowledgeAlert, markAlertAsRead, acknowledgeAllAlerts } from '../services/alertService';
-import wsService from '../services/websocketService';
 
 const AlertContext = createContext(null);
 
@@ -28,14 +27,6 @@ export function AlertProvider({ children }) {
   useEffect(() => {
     fetchAlerts();
 
-    // Listen to real-time alert pushes via WebSocket
-    const unsub = wsService.subscribe('alert', (newAlert) => {
-      setAlerts(prev => [newAlert, ...prev]);
-      setUnreadCount(prev => prev + 1);
-      setUnacknowledgedCount(prev => prev + 1);
-    });
-
-    return () => unsub();
   }, [fetchAlerts]);
 
   const handleAcknowledge = async (alertId) => {

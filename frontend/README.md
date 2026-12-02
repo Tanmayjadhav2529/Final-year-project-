@@ -32,12 +32,12 @@ The frontend is built with **React 19**, **Vite**, **Tailwind CSS**, **React Rou
   │           MetalInspect React Frontend (Vite)           │
   │   - Clean Service Layer (apiClient, inspectionService) │
   │   - Normalized Bounding Box Overlay (0.0 to 1.0)       │
-  │   - Dual-Mode Operation (Mock Simulation vs Real API)  │
+  │   - Real FastAPI REST Integration                     │
   └────────────────────────────────────────────────────────┘
 ```
 
 > **Current Implementation State:**
-> The frontend application is 100% complete, runnable, and fully functional. Because the FastAPI backend, MongoDB database, and YOLOv11 model are pending development, the frontend includes a **high-fidelity Mock Data Architecture** (`VITE_USE_MOCK_DATA=true`) with synthetic metal plates and real-time WebSocket simulators.
+> The frontend uses real FastAPI REST APIs. Camera streaming, MQTT, WebSocket, and YOLO model inference integrations are not configured until their real backend services are implemented.
 
 ---
 
@@ -94,7 +94,7 @@ The frontend is built with **React 19**, **Vite**, **Tailwind CSS**, **React Rou
 
 6. **System Settings (`/settings`)**:
    - **Inspection Preferences**: Visualization threshold slider (10% to 95%), overlay bounding box default toggle, and auto-follow latest frame switch.
-   - **Camera Setup**: Source selection (Basler GigE RTSP, USB3 Video sensor, Synthetic test pattern), RTSP endpoint configuration, and sensor handshake tester.
+   - **Camera Setup**: Camera integration is reserved for a future real acquisition service and displays Not configured.
    - **Connection Information**: FastAPI base URL, WebSocket endpoint, and MQTT fieldbus status display (isolated without exposing browser secrets).
    - **Operator Preferences**: Station operator console ID tag, telemetry polling rate, and notification audio/visual toggles.
 
@@ -123,9 +123,8 @@ cp .env.example .env
 ```
 Default `.env` contents:
 ```env
-VITE_API_BASE_URL=http://localhost:8000/api
-VITE_WS_URL=ws://localhost:8000/ws/inspections
-VITE_USE_MOCK_DATA=true
+VITE_API_BASE_URL=http://127.0.0.1:8000
+VITE_USE_MOCK_DATA=false
 VITE_APP_VERSION=v1.0.0
 ```
 
@@ -143,22 +142,11 @@ The optimized bundle is generated into the `dist/` directory.
 
 ---
 
-## 5. Dual-Mode Architecture: Mock vs Real Backend
+## 5. FastAPI Integration
 
-The application uses an environment-driven service layer pattern. Every component consumes modular services (`dashboardService`, `inspectionService`, etc.) rather than making direct HTTP calls.
+The application uses modular services (`dashboardService`, `inspectionService`, etc.) rather than direct HTTP calls in components.
 
-| Feature | Mock Mode (`VITE_USE_MOCK_DATA=true`) | Real Mode (`VITE_USE_MOCK_DATA=false`) |
-| :--- | :--- | :--- |
-| **API Requests** | Served instantly from centralized in-memory mock datasets | Dispatched via Axios to `VITE_API_BASE_URL` |
-| **WebSocket** | Simulated event emitter pushes live synthetic frames | Connected to `ws://localhost:8000/ws/inspections` |
-| **UI Indicators** | Displays amber **SIMULATION MODE (Mock Data)** banner | Displays green **LIVE BACKEND CONNECTED** badge |
-| **Error Handling** | Safe fallbacks without network crashes | Displays friendly error cards if backend is offline |
-
-To connect to your actual FastAPI backend when ready, simply change:
-```env
-VITE_USE_MOCK_DATA=false
-```
-in your `.env` file and restart Vite.
+The frontend dispatches REST requests through Axios to `VITE_API_BASE_URL`. Camera streaming, MQTT, WebSocket, and real model inference require separate backend integrations. If the backend is unavailable, pages show network or error states rather than fake data.
 
 ---
 
@@ -403,4 +391,3 @@ The backend developer will need to build the following modules in Python/FastAPI
 - **Vite Production Build**: `npm run build` completed successfully with code 0 (`dist/` generated with zero errors).
 - **Dependencies**: React 19, React Router v7, Recharts, Lucide React, Axios, Tailwind CSS all tested and verified.
 - **Pages**: All 7 navigation items functional and responsive.
-- **Mock Mode**: Functional out-of-the-box with procedural metal surface textures and synthetic real-time event simulation.

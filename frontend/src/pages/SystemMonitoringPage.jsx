@@ -2,7 +2,6 @@ import React from 'react';
 import ServiceCard from '../components/monitoring/ServiceCard';
 import EventLogTable from '../components/monitoring/EventLogTable';
 import StatusBadge from '../components/common/StatusBadge';
-import MockIndicator from '../components/common/MockIndicator';
 import LoadingState from '../components/common/LoadingState';
 import { useSystem } from '../context/SystemContext';
 import { RefreshCw, Activity, ShieldCheck, Clock } from 'lucide-react';
@@ -15,7 +14,6 @@ export default function SystemMonitoringPage() {
     overallStatus,
     isLoading,
     lastCheckTime,
-    isMockMode,
     autoRefreshInterval,
     setAutoRefreshInterval,
     refreshStatus,
@@ -44,7 +42,7 @@ export default function SystemMonitoringPage() {
         </div>
 
         <div className="flex items-center gap-3 self-stretch md:self-auto justify-between md:justify-end">
-          <MockIndicator />
+          <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Unavailable</span>
 
           {/* Polling interval selector */}
           <div className="flex items-center gap-2 text-xs">

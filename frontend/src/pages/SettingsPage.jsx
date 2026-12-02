@@ -3,7 +3,6 @@ import InspectionPreferences from '../components/settings/InspectionPreferences'
 import CameraSettings from '../components/settings/CameraSettings';
 import ConnectionSettings from '../components/settings/ConnectionSettings';
 import UserPreferences from '../components/settings/UserPreferences';
-import MockIndicator from '../components/common/MockIndicator';
 import { useInspection } from '../context/InspectionContext';
 import { useSystem } from '../context/SystemContext';
 import { Settings as SettingsIcon } from 'lucide-react';
@@ -24,8 +23,8 @@ export default function SettingsPage() {
   const [autoScroll, setAutoScroll] = useState(true);
   const [operatorName, setOperatorName] = useState('Station 1 - Lead Inspector');
 
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
-  const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/ws/inspections';
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+  const wsUrl = 'Unavailable';
 
   const cameraComponent = components.find(c => c.id === 'camera');
   const mqttComponent = components.find(c => c.id === 'mqtt');
@@ -48,7 +47,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <MockIndicator />
+        <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Not configured</span>
       </div>
 
       {/* Settings Grid */}
@@ -69,14 +68,14 @@ export default function SettingsPage() {
           onChangeCameraSource={setCameraSource}
           streamUrl={streamUrl}
           onChangeStreamUrl={setStreamUrl}
-          cameraStatus={cameraComponent?.status || 'Connected'}
+          cameraStatus="Unavailable"
         />
 
         {/* Integration Gateway Endpoints */}
         <ConnectionSettings
           apiBaseUrl={apiBaseUrl}
           wsUrl={wsUrl}
-          mqttStatus={mqttComponent?.status || 'Degraded'}
+          mqttStatus="Unavailable"
         />
 
         {/* Operator & Notification Preferences */}

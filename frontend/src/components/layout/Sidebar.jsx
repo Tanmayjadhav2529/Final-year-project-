@@ -23,7 +23,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
-  const { overallStatus, isMockMode } = useSystem();
+  const { overallStatus } = useSystem();
 
   return (
     <>
@@ -116,20 +116,15 @@ export default function Sidebar({ isOpen, onClose }) {
                 <Radio className="w-3 h-3 text-blue-400" />
                 Line Sensor
               </span>
-              <span className="font-mono text-slate-400">Basler GigE</span>
+              <span className="font-mono text-slate-400">Not configured</span>
             </div>
             <div className="flex items-center justify-between text-slate-300">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3 h-3 text-emerald-400" />
                 Model Inference
               </span>
-              <span className="font-mono text-slate-400">YOLOv11x</span>
+              <span className="font-mono text-slate-400">Unavailable</span>
             </div>
-            {isMockMode && (
-              <div className="pt-1 border-t border-slate-700/50 text-[10px] text-amber-400 font-semibold text-center">
-                SIMULATION ACTIVE
-              </div>
-            )}
           </div>
         </div>
       </aside>

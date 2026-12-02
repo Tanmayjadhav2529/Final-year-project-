@@ -3,10 +3,8 @@ import InspectionViewer from '../components/inspection/InspectionViewer';
 import InspectionResultPanel from '../components/inspection/InspectionResultPanel';
 import DetectionList from '../components/inspection/DetectionList';
 import InspectionControls from '../components/inspection/InspectionControls';
-import MockIndicator from '../components/common/MockIndicator';
 import { useInspection } from '../context/InspectionContext';
-import { useSystem } from '../context/SystemContext';
-import { Radio, ShieldAlert } from 'lucide-react';
+import { Radio } from 'lucide-react';
 
 export default function LiveInspectionPage() {
   const {
@@ -23,8 +21,7 @@ export default function LiveInspectionPage() {
     startInspection,
     stopInspection,
     captureFrame,
-    clearCurrentInspection,
-    isMockMode
+    clearCurrentInspection
   } = useInspection();
 
   const [hoveredDetId, setHoveredDetId] = useState(null);
@@ -42,14 +39,14 @@ export default function LiveInspectionPage() {
               Station 1 — Optical Surface Telemetry
             </h2>
             <p className="text-xs text-slate-500">
-              Line 2 Finishing Mill • Basler ace 2 GigE Vision • YOLOv11x Pipeline
+              Image upload inspection • Real model inference not configured
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <MockIndicator />
-        </div>
+        <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+          Camera: Not configured
+        </span>
       </div>
 
       {/* Main Workspace Layout */}
@@ -67,7 +64,7 @@ export default function LiveInspectionPage() {
             isScanning={isLiveRunning}
           />
 
-          {/* Action & Simulation Controls */}
+          {/* Image Upload and Inspection Controls */}
           <InspectionControls
             isLiveRunning={isLiveRunning}
             isLoading={isLoading}
@@ -76,7 +73,6 @@ export default function LiveInspectionPage() {
             onCapture={captureFrame}
             onClear={clearCurrentInspection}
             onUpload={captureFrame}
-            isMockMode={isMockMode}
             confidenceThreshold={confidenceThreshold}
             onChangeThreshold={setConfidenceThreshold}
           />

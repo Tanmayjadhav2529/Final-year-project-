@@ -1,7 +1,6 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { Menu, User, Activity, RefreshCw } from 'lucide-react';
-import MockIndicator from '../common/MockIndicator';
 import { useSystem } from '../../context/SystemContext';
 import { useInspection } from '../../context/InspectionContext';
 
@@ -58,8 +57,9 @@ export default function Header({ onMenuClick }) {
           </div>
         )}
 
-        {/* Mock Mode / Live Status Badge */}
-        <MockIndicator className="hidden md:inline-flex" />
+        <span className="hidden md:inline-flex px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+          FastAPI Backend
+        </span>
 
         {/* Quick Refresh Status Button */}
         <button

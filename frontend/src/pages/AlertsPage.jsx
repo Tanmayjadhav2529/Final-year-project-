@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import AlertItem from '../components/alerts/AlertItem';
 import AlertFilters from '../components/alerts/AlertFilters';
 import AlertDetailModal from '../components/alerts/AlertDetailModal';
-import MockIndicator from '../components/common/MockIndicator';
 import LoadingState from '../components/common/LoadingState';
 import { useAlerts } from '../context/AlertContext';
 import { Bell, ShieldAlert, Inbox } from 'lucide-react';
@@ -60,7 +59,7 @@ export default function AlertsPage() {
           </div>
         </div>
 
-        <MockIndicator />
+        <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Unavailable</span>
       </div>
 
       {/* Filter Toolbar */}

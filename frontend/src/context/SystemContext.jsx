@@ -1,13 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getSystemStatus, getSystemLogs, reconnectComponent } from '../services/systemService';
-import { isMockMode } from '../services/apiClient';
 
 const SystemContext = createContext(null);
 
 export function SystemProvider({ children }) {
   const [components, setComponents] = useState([]);
   const [logs, setLogs] = useState([]);
-  const [overallStatus, setOverallStatus] = useState('Healthy');
+  const [overallStatus, setOverallStatus] = useState('Unavailable');
   const [isLoading, setIsLoading] = useState(true);
   const [lastCheckTime, setLastCheckTime] = useState(null);
   const [autoRefreshInterval, setAutoRefreshInterval] = useState(15000); // 15 seconds
@@ -29,10 +28,9 @@ export function SystemProvider({ children }) {
       setLastCheckTime(new Date().toISOString());
     } catch (err) {
       console.warn('System status check failed:', err);
-      // In real mode when backend is down
-      if (!isMockMode) {
-        setOverallStatus('Error');
-      }
+      setComponents([]);
+      setLogs([]);
+      setOverallStatus('Error');
     } finally {
       setIsLoading(false);
     }
@@ -65,7 +63,6 @@ export function SystemProvider({ children }) {
         overallStatus,
         isLoading,
         lastCheckTime,
-        isMockMode,
         autoRefreshInterval,
         setAutoRefreshInterval,
         refreshStatus,

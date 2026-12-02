@@ -34,7 +34,7 @@ export default function MainLayout() {
               {version}
             </span>
             <span className="text-slate-400">|</span>
-            <span>YOLOv11 • FastAPI • MongoDB • WebSockets</span>
+            <span>FastAPI • Inspection Storage • Camera: Not configured</span>
           </div>
         </footer>
       </div>

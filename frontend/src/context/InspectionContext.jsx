@@ -1,16 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import wsService from '../services/websocketService';
-import { startInspection as apiStart, stopInspection as apiStop, uploadInspection } from '../services/inspectionService';
-import { isMockMode } from '../services/apiClient';
-import { MOCK_INSPECTIONS } from '../data/mockInspections';
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { uploadInspection } from '../services/inspectionService';
 
 const InspectionContext = createContext(null);
 
 export function InspectionProvider({ children }) {
   // Current inspection loaded into the viewer
-  const [currentInspection, setCurrentInspection] = useState(MOCK_INSPECTIONS[0]);
+  const [currentInspection, setCurrentInspection] = useState(null);
   const [isLiveRunning, setIsLiveRunning] = useState(false);
-  const [isSimulating, setIsSimulating] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -19,26 +15,11 @@ export function InspectionProvider({ children }) {
   const [showOverlay, setShowOverlay] = useState(true);
   const [streamUrl, setStreamUrl] = useState(''); // Live camera stream URL when configured
 
-  // Subscribe to real-time inspection events from WebSocket
-  useEffect(() => {
-    const unsub = wsService.subscribe('inspection_result', (inspectionData) => {
-      setCurrentInspection(inspectionData);
-    });
-
-    return () => unsub();
-  }, []);
-
   const startInspection = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      if (isMockMode) {
-        wsService.startMockSimulation(3500);
-        setIsSimulating(true);
-        setIsLiveRunning(true);
-      } else {
-        throw new Error('Live camera streaming is not available; upload an image for inspection.');
-      }
+      throw new Error('Live camera streaming is unavailable. Upload an image for inspection.');
     } catch (err) {
       setError(err.message || 'Failed to start inspection stream.');
     } finally {
@@ -49,13 +30,7 @@ export function InspectionProvider({ children }) {
   const stopInspection = useCallback(async () => {
     setIsLoading(true);
     try {
-      if (isMockMode) {
-        wsService.stopMockSimulation();
-        setIsSimulating(false);
-        setIsLiveRunning(false);
-      } else {
-        setIsLiveRunning(false);
-      }
+      setIsLiveRunning(false);
     } catch (err) {
       setError(err.message || 'Failed to stop inspection stream.');
     } finally {
@@ -67,21 +42,8 @@ export function InspectionProvider({ children }) {
     setIsLoading(true);
     setError(null);
     try {
-      if (isMockMode) {
-        // Pick a random sample from mock pool
-        const randIndex = Math.floor(Math.random() * MOCK_INSPECTIONS.length);
-        const sample = {
-          ...MOCK_INSPECTIONS[randIndex],
-          inspection_id: `CAPT-${Date.now().toString().slice(-6)}`,
-          product_id: `STL-PLT-${Math.floor(1000 + Math.random() * 9000)}`,
-          timestamp: new Date().toISOString(),
-          isSimulated: true
-        };
-        setCurrentInspection(sample);
-      } else {
-        const result = await uploadInspection(file);
-        setCurrentInspection(result);
-      }
+      const result = await uploadInspection(file);
+      setCurrentInspection(result);
     } catch (err) {
       setError(err.message || 'Failed to capture frame.');
     } finally {
@@ -108,7 +70,6 @@ export function InspectionProvider({ children }) {
         currentInspection,
         filteredDetections,
         isLiveRunning,
-        isSimulating,
         isLoading,
         error,
         confidenceThreshold,
@@ -121,8 +82,7 @@ export function InspectionProvider({ children }) {
         stopInspection,
         captureFrame,
         clearCurrentInspection,
-        selectInspection,
-        isMockMode
+        selectInspection
       }}
     >
       {children}

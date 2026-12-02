@@ -1,6 +1,5 @@
 import React from 'react';
 import { Search, RotateCcw, Download, Filter } from 'lucide-react';
-import { DEFECT_CLASSES } from '../../data/mockInspections';
 
 export default function InspectionFilters({
   filters,
@@ -74,11 +73,6 @@ export default function InspectionFilters({
             className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-blue-500"
           >
             <option value="ALL">All Defect Classes</option>
-            {DEFECT_CLASSES.map((def) => (
-              <option key={def} value={def}>
-                {def}
-              </option>
-            ))}
           </select>
         </div>
 
