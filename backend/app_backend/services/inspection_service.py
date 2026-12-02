@@ -30,18 +30,27 @@ def normalize_class_name(class_name: str) -> str:
 def save_image(image_bytes: bytes, filename: str, inspection_id: str) -> str:
     os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-    file_extension = os.path.splitext(filename)[1].lower()
+    file_extension = os.path.splitext(os.path.basename(filename))[1].lower()
     saved_filename = f"{inspection_id}{file_extension}"
     file_path = os.path.join(UPLOAD_DIR, saved_filename)
 
-    with open(file_path, "wb") as file:
-        file.write(image_bytes)
+    try:
+        with open(file_path, "wb") as file:
+            file.write(image_bytes)
+    except OSError:
+        if os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except OSError:
+                pass
+        raise
 
     return file_path
 
 
 def run_inspection(image, model, image_path, inspection_id, confidence_threshold=0.5):
-    pil_image = Image.open(io.BytesIO(image)).convert("RGB")
+    image_filename = os.path.basename(image_path.replace("\\", "/"))
+    image_url = f"/uploads/{image_filename}"
 
     if model is None:
         record = {
@@ -51,10 +60,13 @@ def run_inspection(image, model, image_path, inspection_id, confidence_threshold
             "verdict": None,
             "defects": [],
             "image_path": image_path,
-            "image_url": f"/uploads/{inspection_id}{os.path.splitext(image_path)[1].lower()}",
+            "image_url": image_url,
         }
         save_inspection(record)
         return record
+
+    with Image.open(io.BytesIO(image)) as source_image:
+        pil_image = source_image.convert("RGB")
 
     results = model.predict(pil_image, conf=confidence_threshold)
 
@@ -90,7 +102,7 @@ def run_inspection(image, model, image_path, inspection_id, confidence_threshold
         "verdict": result["verdict"],
         "defects": result["defects"],
         "image_path": image_path,
-        "image_url": f"/uploads/{inspection_id}{os.path.splitext(image_path)[1].lower()}",
+        "image_url": image_url,
     }
 
     save_inspection(record)

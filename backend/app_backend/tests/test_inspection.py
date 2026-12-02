@@ -1,9 +1,11 @@
 import io
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from main import app
 import routers.inspection as inspection_router
+import services.inspection_service as inspection_service
 
 
 def test_invalid_file_type():
@@ -289,3 +291,134 @@ def test_history_pagination_and_limit(monkeypatch):
 
     assert limit_res.status_code == 200
     assert [i["id"] for i in limit_res.json()["items"]] == ["id-5", "id-4", "id-3"]
+
+
+def _make_image_bytes(fmt: str, size=(64, 64)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", size, color="gray").save(buf, format=fmt)
+    return buf.getvalue()
+
+
+def test_extensionless_filename_rejected(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(inspection_service, "save_inspection", lambda record: None)
+
+    with TestClient(app) as client:
+        for bad_name in ("png", "jpg", "jpeg", "metal"):
+            response = client.post(
+                "/inspect/",
+                files={"file": (bad_name, io.BytesIO(_make_image_bytes("PNG")), "image/png")},
+            )
+            assert response.status_code == 400
+            assert response.json()["detail"] == "Only JPG, JPEG, and PNG images are allowed."
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_spoofed_format_rejected_even_with_image_mime(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(inspection_service, "save_inspection", lambda record: None)
+
+    with TestClient(app) as client:
+        for fmt in ("WEBP", "GIF", "BMP"):
+            response = client.post(
+                "/inspect/",
+                files={"file": ("spoofed.png", io.BytesIO(_make_image_bytes(fmt)), "image/png")},
+            )
+            assert response.status_code == 400
+            assert response.json()["detail"] == "Only genuine JPEG and PNG images are allowed."
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_valid_jpeg_with_untrusted_browser_mime_accepted(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(inspection_service, "save_inspection", lambda record: None)
+
+    with TestClient(app) as client:
+        client.app.state.model = None
+        response = client.post(
+            "/inspect/",
+            files={"file": ("plate.jpg", io.BytesIO(_make_image_bytes("JPEG")), "application/octet-stream")},
+        )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "NOT_PROCESSED"
+    saved_files = list(tmp_path.iterdir())
+    assert len(saved_files) == 1
+    assert saved_files[0].suffix == ".jpg"
+
+
+def test_truncated_image_rejected_and_not_saved(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(inspection_service, "save_inspection", lambda record: None)
+
+    valid_jpeg = _make_image_bytes("JPEG", size=(128, 128))
+    truncated_jpeg = valid_jpeg[: len(valid_jpeg) // 2]
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/inspect/",
+            files={"file": ("truncated.jpg", io.BytesIO(truncated_jpeg), "image/jpeg")},
+        )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Uploaded file is not a valid image."
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_decompression_bomb_rejected(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(inspection_service, "save_inspection", lambda record: None)
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 500)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/inspect/",
+            files={"file": ("huge.png", io.BytesIO(_make_image_bytes("PNG", size=(100, 100))), "image/png")},
+        )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Image dimensions exceed maximum allowed limit."
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_processing_failure_cleans_up_saved_image(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+
+    def failing_save(_record):
+        raise RuntimeError("disk write failed")
+
+    monkeypatch.setattr(inspection_service, "save_inspection", failing_save)
+
+    with TestClient(app) as client:
+        client.app.state.model = None
+        response = client.post(
+            "/inspect/",
+            files={"file": ("plate.png", io.BytesIO(_make_image_bytes("PNG")), "image/png")},
+        )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Inspection processing failed."
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_inference_failure_cleans_up_saved_image(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(inspection_service, "save_inspection", lambda record: None)
+
+    class BrokenModel:
+        def predict(self, *_args, **_kwargs):
+            raise RuntimeError("model failure")
+
+    with TestClient(app) as client:
+        client.app.state.model = BrokenModel()
+        response = client.post(
+            "/inspect/",
+            files={"file": ("plate.png", io.BytesIO(_make_image_bytes("PNG")), "image/png")},
+        )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Inspection processing failed."
+    assert list(tmp_path.iterdir()) == []

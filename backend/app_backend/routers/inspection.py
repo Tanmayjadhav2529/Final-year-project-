@@ -14,7 +14,9 @@ router = APIRouter(tags=["Inspection"])
 
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+UPLOAD_CHUNK_SIZE = 64 * 1024  # 64 KB
 _MIN_UTC = datetime.min.replace(tzinfo=timezone.utc)
 
 
@@ -199,6 +201,48 @@ async def list_inspections(
     }
 
 
+async def _read_upload_with_limit(file: UploadFile, max_size: int) -> bytes:
+    buffer = bytearray()
+    while True:
+        chunk = await file.read(UPLOAD_CHUNK_SIZE)
+        if not chunk:
+            break
+        if len(buffer) + len(chunk) > max_size:
+            raise HTTPException(
+                status_code=413,
+                detail="Image size must be less than 5 MB.",
+            )
+        buffer.extend(chunk)
+    return bytes(buffer)
+
+
+def _validate_image_bytes(image_bytes: bytes) -> None:
+    try:
+        with Image.open(BytesIO(image_bytes)) as uploaded_image:
+            if uploaded_image.format not in ALLOWED_IMAGE_FORMATS:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Only genuine JPEG and PNG images are allowed.",
+                )
+            uploaded_image.verify()
+
+        with Image.open(BytesIO(image_bytes)) as decoded_image:
+            decoded_image.load()
+            decoded_image.convert("RGB")
+    except HTTPException:
+        raise
+    except Image.DecompressionBombError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Image dimensions exceed maximum allowed limit.",
+        ) from exc
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, EOFError) as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file is not a valid image.",
+        ) from exc
+
+
 @router.post("/inspect/")
 async def inspect_image(
     request: Request,
@@ -206,25 +250,18 @@ async def inspect_image(
     confidence_threshold: float = Query(0.5, ge=0.0, le=1.0),
 ):
 
-    # Check file extension
+    # Validate file extension using os.path.splitext (do not trust browser MIME type)
     filename = file.filename or ""
-    extension = filename.lower().rsplit(".", 1)[-1]
+    extension = os.path.splitext(filename)[1].lower()
 
-    if f".{extension}" not in ALLOWED_EXTENSIONS:
+    if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
             detail="Only JPG, JPEG, and PNG images are allowed."
         )
 
-    # Read uploaded file
-    image_bytes = await file.read()
-
-    # Check file size
-    if len(image_bytes) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="Image size must be less than 5 MB."
-        )
+    # Read uploaded file in chunks and enforce size limit before buffering all bytes
+    image_bytes = await _read_upload_with_limit(file, MAX_FILE_SIZE)
 
     # Check empty file
     if len(image_bytes) == 0:
@@ -233,11 +270,7 @@ async def inspect_image(
             detail="Uploaded file is empty."
         )
 
-    try:
-        with Image.open(BytesIO(image_bytes)) as uploaded_image:
-            uploaded_image.verify()
-    except (UnidentifiedImageError, OSError):
-        raise HTTPException(status_code=400, detail="Uploaded file is not a valid image.")
+    _validate_image_bytes(image_bytes)
 
     model = request.app.state.model
     inspection_id = str(uuid4())
@@ -248,14 +281,31 @@ async def inspect_image(
         inspection_id,
     )
 
-    # Run inspection
-    result = run_inspection(
-        image=image_bytes,
-        model=model,
-        image_path=image_path,
-        inspection_id=inspection_id,
-        confidence_threshold=confidence_threshold,
-    )
+    try:
+        result = run_inspection(
+            image=image_bytes,
+            model=model,
+            image_path=image_path,
+            inspection_id=inspection_id,
+            confidence_threshold=confidence_threshold,
+        )
+    except HTTPException:
+        if image_path and os.path.exists(image_path):
+            try:
+                os.remove(image_path)
+            except OSError:
+                pass
+        raise
+    except Exception as exc:
+        if image_path and os.path.exists(image_path):
+            try:
+                os.remove(image_path)
+            except OSError:
+                pass
+        raise HTTPException(
+            status_code=500,
+            detail="Inspection processing failed.",
+        ) from exc
 
     return {
         "id": result["id"],
