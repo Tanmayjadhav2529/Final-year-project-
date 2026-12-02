@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import wsService from '../services/websocketService';
-import { startInspection as apiStart, stopInspection as apiStop, captureFrame as apiCapture } from '../services/inspectionService';
+import { startInspection as apiStart, stopInspection as apiStop, uploadInspection } from '../services/inspectionService';
 import { isMockMode } from '../services/apiClient';
 import { MOCK_INSPECTIONS } from '../data/mockInspections';
 
@@ -37,9 +37,7 @@ export function InspectionProvider({ children }) {
         setIsSimulating(true);
         setIsLiveRunning(true);
       } else {
-        await apiStart({ stream_url: streamUrl });
-        setIsLiveRunning(true);
-        wsService.connect();
+        throw new Error('Live camera streaming is not available; upload an image for inspection.');
       }
     } catch (err) {
       setError(err.message || 'Failed to start inspection stream.');
@@ -56,7 +54,6 @@ export function InspectionProvider({ children }) {
         setIsSimulating(false);
         setIsLiveRunning(false);
       } else {
-        await apiStop();
         setIsLiveRunning(false);
       }
     } catch (err) {
@@ -66,7 +63,7 @@ export function InspectionProvider({ children }) {
     }
   }, []);
 
-  const captureFrame = useCallback(async () => {
+  const captureFrame = useCallback(async (file) => {
     setIsLoading(true);
     setError(null);
     try {
@@ -82,10 +79,8 @@ export function InspectionProvider({ children }) {
         };
         setCurrentInspection(sample);
       } else {
-        const result = await apiCapture();
-        if (result && result.inspection) {
-          setCurrentInspection(result.inspection);
-        }
+        const result = await uploadInspection(file);
+        setCurrentInspection(result);
       }
     } catch (err) {
       setError(err.message || 'Failed to capture frame.');

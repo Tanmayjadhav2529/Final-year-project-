@@ -75,6 +75,7 @@ export default function LiveInspectionPage() {
             onStop={stopInspection}
             onCapture={captureFrame}
             onClear={clearCurrentInspection}
+            onUpload={captureFrame}
             isMockMode={isMockMode}
             confidenceThreshold={confidenceThreshold}
             onChangeThreshold={setConfidenceThreshold}

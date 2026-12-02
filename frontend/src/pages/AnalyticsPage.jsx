@@ -6,7 +6,7 @@ import VolumeShiftChart from '../components/analytics/VolumeShiftChart';
 import DailyVolumeChart from '../components/analytics/DailyVolumeChart';
 import LoadingState from '../components/common/LoadingState';
 import ErrorState from '../components/common/ErrorState';
-import { getAnalyticsSummary, getDefectAnalytics } from '../services/analyticsService';
+import { getAnalyticsSummary, getAnalyticsTrends, getDefectAnalytics } from '../services/analyticsService';
 import { exportAnalyticsToCSV } from '../utils/csvExport';
 
 export default function AnalyticsPage() {
@@ -20,12 +20,21 @@ export default function AnalyticsPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [sumData, analData] = await Promise.all([
+      const [sumData, analData, trendData] = await Promise.all([
         getAnalyticsSummary(range),
-        getDefectAnalytics(range)
+        getDefectAnalytics(range),
+        getAnalyticsTrends()
       ]);
       setSummary(sumData);
-      setAnalytics(analData);
+      setAnalytics({
+        ...analData,
+        trends: trendData.trends,
+        dailyVolume: trendData.trends.map(item => ({
+          date: item.date,
+          good: item.good,
+          defective: item.bad
+        }))
+      });
     } catch (err) {
       setError(err.message || 'Failed to load quality analytics.');
     } finally {

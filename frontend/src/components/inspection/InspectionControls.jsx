@@ -8,6 +8,7 @@ export default function InspectionControls({
   onStop = () => {},
   onCapture = () => {},
   onClear = () => {},
+  onUpload = () => {},
   isMockMode = true,
   confidenceThreshold = 0.40,
   onChangeThreshold = () => {}
@@ -37,14 +38,32 @@ export default function InspectionControls({
             </button>
           )}
 
-          <button
+          {!isMockMode && (
+            <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-sm transition-all cursor-pointer">
+              <Camera className="w-4 h-4 text-slate-500" />
+              <span>Upload Image</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                className="hidden"
+                disabled={isLoading}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) onUpload(file);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+          )}
+
+          {isMockMode && <button
             onClick={onCapture}
             disabled={isLoading}
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-sm transition-all disabled:opacity-50"
           >
             <Camera className="w-4 h-4 text-slate-500" />
             <span>Capture Frame</span>
-          </button>
+          </button>}
 
           <button
             onClick={onClear}

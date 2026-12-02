@@ -4,6 +4,7 @@ import StatusBadge from '../common/StatusBadge';
 import DetectionOverlay from '../inspection/DetectionOverlay';
 import { formatTimestamp, formatDuration, formatConfidence } from '../../utils/formatters';
 import { normalizeBoundingBox } from '../../utils/validators';
+import { getInspectionReport, downloadInspectionPdf } from '../../services/reportService';
 
 export default function InspectionDetailsModal({ inspection, onClose }) {
   const [hoveredDetId, setHoveredDetId] = useState(null);
@@ -13,6 +14,15 @@ export default function InspectionDetailsModal({ inspection, onClose }) {
 
   const isGood = inspection.result === 'GOOD';
   const detections = inspection.detections || [];
+
+  const openReport = async () => {
+    try {
+      await getInspectionReport(inspection.inspection_id);
+      await downloadInspectionPdf(inspection.inspection_id);
+    } catch (error) {
+      window.alert(error.message || 'Unable to download report.');
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
@@ -166,7 +176,14 @@ export default function InspectionDetailsModal({ inspection, onClose }) {
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end">
+        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+          <button
+            onClick={openReport}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Download PDF
+          </button>
           <button
             onClick={onClose}
             className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs rounded-lg transition-colors"

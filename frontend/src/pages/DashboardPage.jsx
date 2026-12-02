@@ -9,7 +9,7 @@ import InspectionDetailsModal from '../components/history/InspectionDetailsModal
 import LoadingState from '../components/common/LoadingState';
 import ErrorState from '../components/common/ErrorState';
 import { getDashboardSummary, getRecentInspections } from '../services/dashboardService';
-import { getDefectAnalytics } from '../services/analyticsService';
+import { getAnalyticsTrends, getDefectAnalytics } from '../services/analyticsService';
 import { useSystem } from '../context/SystemContext';
 
 export default function DashboardPage() {
@@ -27,15 +27,16 @@ export default function DashboardPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [sumData, recData, defectData] = await Promise.all([
+      const [sumData, recData, defectData, trendData] = await Promise.all([
         getDashboardSummary(),
         getRecentInspections(6),
-        getDefectAnalytics('7d')
+        getDefectAnalytics('7d'),
+        getAnalyticsTrends()
       ]);
 
       setSummary(sumData);
       setRecent(recData?.items || []);
-      setTrends(defectData?.trends || []);
+      setTrends(trendData?.trends || []);
       setDistribution(sumData?.defectDistribution || defectData?.distribution || []);
     } catch (err) {
       setError(err.message || 'Failed to fetch dashboard metrics.');

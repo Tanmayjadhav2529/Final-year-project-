@@ -82,8 +82,7 @@ export async function getInspections(params = {}) {
     };
   }
 
-  // Real FastAPI call: GET /api/inspections
-  return await apiClient.get('/inspections', {
+  const data = await apiClient.get('/inspections', {
     params: {
       page,
       page_size: pageSize,
@@ -96,6 +95,32 @@ export async function getInspections(params = {}) {
       sort_order: sortOrder
     }
   });
+
+  const allItems = data.items || data || [];
+  const normalizedItems = allItems.map(normalizeInspection);
+  const total = data.total ?? normalizedItems.length;
+  const totalPages = Math.ceil(total / pageSize) || 1;
+
+  return { source: 'FASTAPI', items: normalizedItems, total, page, pageSize, totalPages };
+}
+
+export function normalizeInspection(record) {
+  const detections = (record.defects || record.detections || []).map((defect, index) => ({
+    id: defect.id || `det-${index}`,
+    defect_type: defect.class_name || defect.defect_type || 'Unknown',
+    confidence: defect.confidence,
+    bbox: defect.bbox
+  }));
+
+  return {
+    ...record,
+    inspection_id: record.id || record.inspection_id,
+    product_id: record.product_id || 'N/A',
+    result: record.result || record.verdict || (detections.length ? 'BAD' : 'GOOD'),
+    detections,
+    image_url: record.image_url || null,
+    processing_time_ms: record.processing_time_ms ?? null
+  };
 }
 
 export async function getInspectionById(inspectionId) {
@@ -142,6 +167,18 @@ export async function stopInspection() {
 
   // Real FastAPI call: POST /api/inspections/stop
   return await apiClient.post('/inspections/stop');
+}
+
+export async function uploadInspection(file) {
+  if (!file) throw new Error('Select an image file to inspect.');
+
+  const formData = new FormData();
+  formData.append('file', file);
+  const data = await apiClient.post('/inspect/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  });
+
+  return normalizeInspection(data);
 }
 
 export async function captureFrame() {
