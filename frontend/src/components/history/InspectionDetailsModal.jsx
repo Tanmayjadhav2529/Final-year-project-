@@ -13,6 +13,7 @@ export default function InspectionDetailsModal({ inspection, onClose }) {
   if (!inspection) return null;
 
   const isGood = inspection.result === 'GOOD';
+  const isPending = inspection.status === 'NOT_PROCESSED';
   const detections = inspection.detections || [];
 
   const openReport = async () => {
@@ -33,7 +34,7 @@ export default function InspectionDetailsModal({ inspection, onClose }) {
             <h3 className="text-base font-bold text-slate-900">
               Inspection Dossier: <span className="font-mono text-blue-600">{inspection.inspection_id}</span>
             </h3>
-            <StatusBadge status={inspection.result} size="md" />
+            <StatusBadge status={isPending ? 'NOT_PROCESSED' : inspection.result} size="md" />
           </div>
 
           <button
@@ -122,7 +123,9 @@ export default function InspectionDetailsModal({ inspection, onClose }) {
 
             {detections.length === 0 ? (
               <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
-                Surface was classified as GOOD with zero detected defects within specified tolerance thresholds.
+                {isPending
+                  ? 'This image has not been inspected because a trained YOLO model is not configured.'
+                  : 'Surface was classified as GOOD with zero detected defects within specified tolerance thresholds.'}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

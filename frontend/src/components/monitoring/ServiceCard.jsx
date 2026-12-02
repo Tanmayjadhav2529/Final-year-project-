@@ -15,16 +15,22 @@ const ICONS = {
 export default function ServiceCard({ component, onReconnect = () => {} }) {
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [reconnectDone, setReconnectDone] = useState(false);
+  const [actionError, setActionError] = useState(null);
 
   const Icon = ICONS[component.id] || Server;
 
   const handleAction = async () => {
     setIsReconnecting(true);
     setReconnectDone(false);
+    setActionError(null);
     try {
-      await onReconnect(component.id);
-      setReconnectDone(true);
-      setTimeout(() => setReconnectDone(false), 2500);
+      const result = await onReconnect(component.id);
+      if (result?.success) {
+        setReconnectDone(true);
+        setTimeout(() => setReconnectDone(false), 2500);
+      } else {
+        setActionError(result?.error || 'Unavailable');
+      }
     } finally {
       setIsReconnecting(false);
     }
@@ -92,7 +98,9 @@ export default function ServiceCard({ component, onReconnect = () => {} }) {
 
       {/* Action Footer */}
       <div className="mt-4 pt-2 flex items-center justify-between">
-        <span className="text-[11px] text-slate-400 font-medium">Diagnostic link</span>
+        <span className="text-[11px] text-slate-400 font-medium" title={actionError || undefined}>
+          {actionError || 'Diagnostic link'}
+        </span>
         <button
           onClick={handleAction}
           disabled={isReconnecting}

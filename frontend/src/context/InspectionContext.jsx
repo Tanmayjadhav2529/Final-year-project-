@@ -44,8 +44,10 @@ export function InspectionProvider({ children }) {
     try {
       const result = await uploadInspection(file, confidenceThreshold);
       setCurrentInspection(result);
+      return result;
     } catch (err) {
       setError(err.message || 'Failed to capture frame.');
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -53,6 +55,7 @@ export function InspectionProvider({ children }) {
 
   const clearCurrentInspection = useCallback(() => {
     setCurrentInspection(null);
+    setError(null);
   }, []);
 
   const selectInspection = useCallback((inspection) => {

@@ -5,6 +5,7 @@ import { normalizeBoundingBox } from '../../utils/validators';
 
 export default function DetectionList({
   detections = [],
+  inspectionStatus = null,
   hoveredId = null,
   onHover = () => {},
   confidenceThreshold = 0.5,
@@ -40,9 +41,13 @@ export default function DetectionList({
         {detections.length === 0 ? (
           <div className="p-8 text-center text-slate-400">
             <AlertOctagon className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-            <p className="text-xs font-medium">No defects detected on this sample.</p>
+            <p className="text-xs font-medium">
+              {inspectionStatus === 'NOT_PROCESSED' ? 'Inspection not processed.' : 'No defects detected on this sample.'}
+            </p>
             <p className="text-[11px] text-slate-400 mt-1">
-              Either the plate is defect-free or confidence is below cutoff threshold.
+              {inspectionStatus === 'NOT_PROCESSED'
+                ? 'A trained YOLO model must be configured before this image can be inspected.'
+                : 'Either the plate is defect-free or confidence is below cutoff threshold.'}
             </p>
           </div>
         ) : (

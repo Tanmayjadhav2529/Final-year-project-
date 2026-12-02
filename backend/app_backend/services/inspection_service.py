@@ -41,10 +41,21 @@ def save_image(image_bytes: bytes, filename: str, inspection_id: str) -> str:
 
 
 def run_inspection(image, model, image_path, inspection_id, confidence_threshold=0.5):
-    if model is None:
-        raise RuntimeError("YOLO model is not configured. Cannot perform a real inspection.")
-
     pil_image = Image.open(io.BytesIO(image)).convert("RGB")
+
+    if model is None:
+        record = {
+            "id": inspection_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": "NOT_PROCESSED",
+            "verdict": None,
+            "defects": [],
+            "image_path": image_path,
+            "image_url": f"/uploads/{inspection_id}{os.path.splitext(image_path)[1].lower()}",
+        }
+        save_inspection(record)
+        return record
+
     results = model.predict(pil_image, conf=confidence_threshold)
 
     detections = []
@@ -75,6 +86,7 @@ def run_inspection(image, model, image_path, inspection_id, confidence_threshold
     record = {
         "id": inspection_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "status": "PROCESSED",
         "verdict": result["verdict"],
         "defects": result["defects"],
         "image_path": image_path,

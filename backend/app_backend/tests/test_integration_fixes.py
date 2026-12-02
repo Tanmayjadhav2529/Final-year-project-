@@ -94,7 +94,10 @@ def test_uploaded_image_is_served_from_uploads():
             os.remove(path)
 
 
-def test_model_unavailable_returns_503():
+def test_model_unavailable_returns_pending_record(monkeypatch, tmp_path):
+    monkeypatch.setattr(inspection_service, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(inspection_service, "save_inspection", lambda record: None)
+
     with TestClient(app) as client:
         client.app.state.model = None
         response = client.post(
@@ -102,8 +105,13 @@ def test_model_unavailable_returns_503():
             files={"file": ("metal.png", create_png_bytes(), "image/png")},
         )
 
-    assert response.status_code == 503
-    assert "YOLO model is not configured" in response.json()["detail"]
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "NOT_PROCESSED"
+    assert data["verdict"] is None
+    assert data["defects"] == []
+    assert data["image_url"].startswith("/uploads/")
+    assert "image_path" not in data
 
 
 def test_mock_model_bounding_box_is_normalized(monkeypatch, tmp_path):

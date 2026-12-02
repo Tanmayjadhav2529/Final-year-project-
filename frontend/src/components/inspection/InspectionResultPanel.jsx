@@ -11,6 +11,29 @@ export default function InspectionResultPanel({ inspection, filteredDetections =
     );
   }
 
+  if (inspection.status === 'NOT_PROCESSED') {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-5 bg-amber-50/70 border-b border-amber-200">
+          <span className="text-lg font-bold text-amber-800">NOT PROCESSED</span>
+          <p className="text-xs text-amber-800 mt-1">
+            Image saved. Configure the trained YOLO model to run a real inspection.
+          </p>
+        </div>
+        <div className="p-4 grid grid-cols-2 gap-3 bg-slate-50/50 text-xs">
+          <div>
+            <span className="text-slate-400 block text-[11px]">Inspection ID</span>
+            <span className="font-mono text-slate-800">{inspection.inspection_id}</span>
+          </div>
+          <div>
+            <span className="text-slate-400 block text-[11px]">Status</span>
+            <span className="text-amber-800 font-semibold">Pending model configuration</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const isGood = inspection.result === 'GOOD';
   const defectCount = filteredDetections.length;
 

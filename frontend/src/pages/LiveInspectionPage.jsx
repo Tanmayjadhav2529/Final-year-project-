@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import InspectionViewer from '../components/inspection/InspectionViewer';
 import InspectionResultPanel from '../components/inspection/InspectionResultPanel';
 import DetectionList from '../components/inspection/DetectionList';
 import InspectionControls from '../components/inspection/InspectionControls';
+import ErrorState from '../components/common/ErrorState';
 import { useInspection } from '../context/InspectionContext';
 import { Radio } from 'lucide-react';
 
@@ -18,13 +19,36 @@ export default function LiveInspectionPage() {
     showOverlay,
     setShowOverlay,
     streamUrl,
-    startInspection,
-    stopInspection,
     captureFrame,
     clearCurrentInspection
   } = useInspection();
 
   const [hoveredDetId, setHoveredDetId] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+
+  useEffect(() => {
+    if (!previewUrl) return undefined;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  const selectImage = (file) => {
+    setPreviewUrl(URL.createObjectURL(file));
+    setSelectedFile(file);
+    clearCurrentInspection();
+  };
+
+  const clearSelection = () => {
+    setPreviewUrl(null);
+    setSelectedFile(null);
+    clearCurrentInspection();
+  };
+
+  const submitSelectedImage = async () => {
+    if (!selectedFile) return;
+    const result = await captureFrame(selectedFile);
+    if (result) setSelectedFile(null);
+  };
 
   return (
     <div className="space-y-6">
@@ -54,7 +78,7 @@ export default function LiveInspectionPage() {
         {/* Left Column: Inspection Viewer + Bottom Controls (8 cols on lg) */}
         <div className="lg:col-span-8 space-y-4">
           <InspectionViewer
-            imageUrl={currentInspection?.image_url}
+            imageUrl={previewUrl || currentInspection?.image_url}
             videoStreamUrl={streamUrl || null}
             detections={filteredDetections}
             hoveredDetectionId={hoveredDetId}
@@ -68,14 +92,19 @@ export default function LiveInspectionPage() {
           <InspectionControls
             isLiveRunning={isLiveRunning}
             isLoading={isLoading}
-            onStart={startInspection}
-            onStop={stopInspection}
-            onCapture={captureFrame}
-            onClear={clearCurrentInspection}
-            onUpload={captureFrame}
+            onClear={clearSelection}
+            onSelectImage={selectImage}
+            onSubmit={submitSelectedImage}
+            selectedFile={selectedFile}
             confidenceThreshold={confidenceThreshold}
             onChangeThreshold={setConfidenceThreshold}
           />
+          {selectedFile && (
+            <p className="text-xs text-slate-500 truncate" title={selectedFile.name}>
+              Selected image: {selectedFile.name}
+            </p>
+          )}
+          {error && <ErrorState title="Inspection Failed" message={error} />}
         </div>
 
         {/* Right Column: Classification Verdict + Detection Breakdown (4 cols on lg) */}
@@ -89,6 +118,7 @@ export default function LiveInspectionPage() {
           {/* Defect Items Breakdown */}
           <DetectionList
             detections={filteredDetections}
+            inspectionStatus={currentInspection?.status}
             hoveredId={hoveredDetId}
             onHover={setHoveredDetId}
             confidenceThreshold={confidenceThreshold}

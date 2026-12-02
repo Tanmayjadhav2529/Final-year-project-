@@ -1,4 +1,6 @@
 from fastapi import APIRouter, File, UploadFile, Request, HTTPException, Query
+from PIL import Image, UnidentifiedImageError
+from io import BytesIO
 from uuid import uuid4
 from typing import Literal
 
@@ -50,7 +52,7 @@ async def list_inspections(
         )
     else:
         inspections.sort(
-            key=lambda item: item.get("verdict", ""),
+            key=lambda item: str(item.get("verdict") or item.get("status") or ""),
             reverse=(sort_order == "desc")
         )
 
@@ -104,13 +106,13 @@ async def inspect_image(
             detail="Uploaded file is empty."
         )
 
-    model = request.app.state.model
-    if model is None:
-        raise HTTPException(
-            status_code=503,
-            detail="YOLO model is not configured. Cannot perform a real inspection.",
-        )
+    try:
+        with Image.open(BytesIO(image_bytes)) as uploaded_image:
+            uploaded_image.verify()
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=400, detail="Uploaded file is not a valid image.")
 
+    model = request.app.state.model
     inspection_id = str(uuid4())
 
     image_path = save_image(
@@ -132,6 +134,7 @@ async def inspect_image(
         "id": result["id"],
         "inspection_id": result["id"],
         "timestamp": result["timestamp"],
+        "status": result["status"],
         "verdict": result["verdict"],
         "defects": result["defects"],
         "image_url": result["image_url"],

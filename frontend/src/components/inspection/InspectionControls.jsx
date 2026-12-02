@@ -5,7 +5,9 @@ export default function InspectionControls({
   isLiveRunning = false,
   isLoading = false,
   onClear = () => {},
-  onUpload = () => {},
+  onSelectImage = () => {},
+  onSubmit = () => {},
+  selectedFile = null,
   confidenceThreshold = 0.5,
   onChangeThreshold = () => {}
 }) {
@@ -24,15 +26,23 @@ export default function InspectionControls({
                 disabled={isLoading}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file) onUpload(file);
+                  if (file) onSelectImage(file);
                   event.target.value = '';
                 }}
               />
             </label>
 
           <button
+            onClick={onSubmit}
+            disabled={!selectedFile || isLoading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span>{isLoading ? 'Submitting...' : 'Submit for Inspection'}</span>
+          </button>
+
+          <button
             onClick={onClear}
-            disabled={isLoading || isLiveRunning}
+            disabled={isLoading || (isLiveRunning && !selectedFile)}
             className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-600 font-semibold text-xs shadow-sm transition-all disabled:opacity-50"
             title="Clear Current View"
           >

@@ -23,7 +23,9 @@ export function normalizeInspection(record) {
     ...record,
     inspection_id: record.id || record.inspection_id,
     product_id: record.product_id || 'N/A',
-    result: record.result || record.verdict || (detections.length ? 'BAD' : 'GOOD'),
+    result: record.result || record.verdict || (
+      record.status === 'NOT_PROCESSED' ? 'NOT_PROCESSED' : detections.length ? 'BAD' : 'GOOD'
+    ),
     detections,
     image_url: imageUrl,
     processing_time_ms: record.processing_time_ms ?? null
