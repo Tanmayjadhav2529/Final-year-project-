@@ -1,3 +1,4 @@
+
 import React, { useRef } from 'react';
 import DetectionOverlay from './DetectionOverlay';
 import { Camera, Radio, Maximize2, Layers } from 'lucide-react';
@@ -5,6 +6,8 @@ import { Camera, Radio, Maximize2, Layers } from 'lucide-react';
 export default function InspectionViewer({
   imageUrl = null,
   videoStreamUrl = null,
+  cameraStream = null,
+  videoRef = null,
   detections = [],
   hoveredDetectionId = null,
   onHoverDetection = () => {},
@@ -17,10 +20,11 @@ export default function InspectionViewer({
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
+
     if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen().catch((err) => console.warn(err));
+      containerRef.current.requestFullscreen().catch(err => console.warn(err));
     } else {
-      document.exitFullscreen().catch((err) => console.warn(err));
+      document.exitFullscreen().catch(err => console.warn(err));
     }
   };
 
@@ -41,8 +45,22 @@ export default function InspectionViewer({
         />
       </div>
 
-      {/* Main Image or Video Frame */}
-      {videoStreamUrl ? (
+      {/* Browser Webcam Preview */}
+      {cameraStream ? (
+        <div className="relative w-full h-full flex items-center justify-center bg-slate-900">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className="w-full h-full object-contain"
+          />
+
+          {isScanning && (
+            <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-blue-400 to-transparent shadow-[0_0_15px_#38bdf8] animate-radar pointer-events-none z-30" />
+          )}
+        </div>
+      ) : videoStreamUrl ? (
         <video
           src={videoStreamUrl}
           autoPlay
@@ -58,7 +76,6 @@ export default function InspectionViewer({
             className="w-full h-full object-contain"
           />
 
-          {/* YOLOv11 Bounding Box Overlay */}
           <DetectionOverlay
             detections={detections}
             hoveredId={hoveredDetectionId}
@@ -66,20 +83,22 @@ export default function InspectionViewer({
             visible={showOverlay}
           />
 
-          {/* Laser Scanner Line Sweep effect when active */}
           {isScanning && (
             <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-blue-400 to-transparent shadow-[0_0_15px_#38bdf8] animate-radar pointer-events-none z-30" />
           )}
         </div>
       ) : (
-        /* Fallback Placeholder when no frame or camera is available */
         <div className="flex flex-col items-center justify-center p-8 text-center text-slate-500">
           <div className="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-600 mb-4 shadow-inner">
             <Camera className="w-8 h-8" />
           </div>
-          <h4 className="text-sm font-semibold text-slate-300">Optical Sensor Stream Standby</h4>
+
+          <h4 className="text-sm font-semibold text-slate-300">
+            Optical Sensor Stream Standby
+          </h4>
+
           <p className="mt-1 text-xs text-slate-500 max-w-sm">
-            No live video feed or inspection frame captured. Press "Start Inspection" or "Capture Frame" to begin.
+            No live video feed or inspection frame captured. Press "Start Camera" or upload an image to begin.
           </p>
         </div>
       )}
@@ -94,12 +113,15 @@ export default function InspectionViewer({
       <div className="absolute top-3 left-8 right-8 flex items-center justify-between pointer-events-none">
         <div className="flex items-center gap-2">
           <span className="px-2 py-0.5 rounded bg-slate-900/80 backdrop-blur-sm border border-slate-700/80 text-[10px] font-mono text-slate-300 flex items-center gap-1.5 shadow-sm">
-            <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
-            <span>SENSOR: GIGE-01</span>
+            <Radio className={`w-3 h-3 ${cameraStream ? 'text-emerald-400 animate-pulse' : 'text-slate-500'}`} />
+            <span>{cameraStream ? 'CAMERA: CONNECTED' : 'SENSOR: STANDBY'}</span>
           </span>
-          <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-900/80 backdrop-blur-sm border border-slate-700/80 text-[10px] font-mono text-slate-400">
-            1920x1080 • 60 FPS
-          </span>
+
+          {cameraStream && (
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-900/80 backdrop-blur-sm border border-slate-700/80 text-[10px] font-mono text-slate-400">
+              LIVE PREVIEW
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2 pointer-events-auto">

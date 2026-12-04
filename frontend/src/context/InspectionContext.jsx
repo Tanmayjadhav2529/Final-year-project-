@@ -1,52 +1,99 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect
+} from 'react';
+
 import { uploadInspection } from '../services/inspectionService';
 
 const InspectionContext = createContext(null);
 
 export function InspectionProvider({ children }) {
-  // Current inspection loaded into the viewer
   const [currentInspection, setCurrentInspection] = useState(null);
   const [isLiveRunning, setIsLiveRunning] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // User inspection preferences
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.5);
   const [showOverlay, setShowOverlay] = useState(true);
-  const [streamUrl, setStreamUrl] = useState(''); // Live camera stream URL when configured
+  const [streamUrl, setStreamUrl] = useState('');
+  const [cameraStream, setCameraStream] = useState(null);
 
+  // Start the browser's webcam
   const startInspection = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+
     try {
-      throw new Error('Live camera streaming is unavailable. Upload an image for inspection.');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(
+          'Camera access is unavailable. Open the application using localhost or HTTPS.'
+        );
+      }
+
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      });
+
+      setCameraStream(stream);
+      setIsLiveRunning(true);
+
+      return true;
     } catch (err) {
-      setError(err.message || 'Failed to start inspection stream.');
+      setError(
+        err.name === 'NotAllowedError'
+          ? 'Camera permission denied. Please allow camera access in your browser.'
+          : err.message || 'Failed to start camera.'
+      );
+
+      setIsLiveRunning(false);
+      return false;
     } finally {
       setIsLoading(false);
     }
-  }, [streamUrl]);
+  }, [cameraStream]);
 
+  // Stop webcam and release camera resources
   const stopInspection = useCallback(async () => {
     setIsLoading(true);
+
     try {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+
+      setCameraStream(null);
       setIsLiveRunning(false);
     } catch (err) {
-      setError(err.message || 'Failed to stop inspection stream.');
+      setError(err.message || 'Failed to stop camera.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [cameraStream]);
 
+  // Send captured image to the existing inspection API
   const captureFrame = useCallback(async (file) => {
+    if (!file) return null;
+
     setIsLoading(true);
     setError(null);
+
     try {
       const result = await uploadInspection(file, confidenceThreshold);
       setCurrentInspection(result);
       return result;
     } catch (err) {
-      setError(err.message || 'Failed to capture frame.');
+      setError(err.message || 'Failed to inspect captured image.');
       return null;
     } finally {
       setIsLoading(false);
@@ -62,9 +109,19 @@ export function InspectionProvider({ children }) {
     setCurrentInspection(inspection);
   }, []);
 
-  // Filter current detections by active confidence threshold
+  // Release webcam when the provider unmounts
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [cameraStream]);
+
   const filteredDetections = currentInspection?.detections
-    ? currentInspection.detections.filter(d => (d.confidence ?? 1) >= confidenceThreshold)
+    ? currentInspection.detections.filter(
+        detection => (detection.confidence ?? 1) >= confidenceThreshold
+      )
     : [];
 
   return (
@@ -81,6 +138,7 @@ export function InspectionProvider({ children }) {
         setShowOverlay,
         streamUrl,
         setStreamUrl,
+        cameraStream,
         startInspection,
         stopInspection,
         captureFrame,
@@ -95,8 +153,12 @@ export function InspectionProvider({ children }) {
 
 export function useInspection() {
   const context = useContext(InspectionContext);
+
   if (!context) {
-    throw new Error('useInspection must be used within an InspectionProvider');
+    throw new Error(
+      'useInspection must be used within an InspectionProvider'
+    );
   }
+
   return context;
 }

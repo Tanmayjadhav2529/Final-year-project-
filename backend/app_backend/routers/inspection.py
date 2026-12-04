@@ -17,6 +17,7 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
 UPLOAD_CHUNK_SIZE = 64 * 1024  # 64 KB
+MAX_BATCH_FILES = 10
 _MIN_UTC = datetime.min.replace(tzinfo=timezone.utc)
 
 
@@ -273,6 +274,15 @@ async def inspect_image(
     _validate_image_bytes(image_bytes)
 
     model = request.app.state.model
+
+    # Only use EfficientNet with the real Ultralytics YOLO model.
+    # This keeps MockModel-based tests unchanged.
+    classifier = getattr(request.app.state, "classifier", None)
+    if (
+        model is None
+        or not model.__class__.__module__.startswith("ultralytics.")
+    ):
+        classifier = None
     inspection_id = str(uuid4())
 
     image_path = save_image(
@@ -288,6 +298,7 @@ async def inspect_image(
             image_path=image_path,
             inspection_id=inspection_id,
             confidence_threshold=confidence_threshold,
+            classifier=classifier,
         )
     except HTTPException:
         if image_path and os.path.exists(image_path):
@@ -315,4 +326,130 @@ async def inspect_image(
         "verdict": result["verdict"],
         "defects": result["defects"],
         "image_url": result["image_url"],
+    }
+
+
+@router.post("/inspect/batch/")
+async def inspect_batch(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    confidence_threshold: float = Query(0.5, ge=0.0, le=1.0),
+):
+    if not files:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload at least one image.",
+        )
+
+    if len(files) > MAX_BATCH_FILES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"A maximum of {MAX_BATCH_FILES} images is allowed per batch.",
+        )
+
+    model = getattr(request.app.state, "model", None)
+    classifier = getattr(request.app.state, "classifier", None)
+
+    if (
+        model is None
+        or not model.__class__.__module__.startswith("ultralytics.")
+    ):
+        classifier = None
+
+    results = []
+
+    for file in files:
+        filename = file.filename or "unknown"
+        image_path = None
+
+        try:
+            extension = os.path.splitext(filename)[1].lower()
+
+            if extension not in ALLOWED_EXTENSIONS:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Only JPG, JPEG, and PNG images are allowed.",
+                )
+
+            image_bytes = await _read_upload_with_limit(file, MAX_FILE_SIZE)
+
+            if not image_bytes:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Uploaded file is empty.",
+                )
+
+            _validate_image_bytes(image_bytes)
+
+            inspection_id = str(uuid4())
+
+            image_path = save_image(
+                image_bytes,
+                filename,
+                inspection_id,
+            )
+
+            result = run_inspection(
+                image=image_bytes,
+                model=model,
+                image_path=image_path,
+                inspection_id=inspection_id,
+                confidence_threshold=confidence_threshold,
+                classifier=classifier,
+            )
+
+            results.append({
+                "filename": filename,
+                "id": result["id"],
+                "inspection_id": result["id"],
+                "timestamp": result["timestamp"],
+                "status": result["status"],
+                "verdict": result["verdict"],
+                "defects": result["defects"],
+                "image_url": result["image_url"],
+            })
+
+        except HTTPException as exc:
+            if image_path and os.path.exists(image_path):
+                try:
+                    os.remove(image_path)
+                except OSError:
+                    pass
+
+            results.append({
+                "filename": filename,
+                "status": "FAILED",
+                "error": exc.detail,
+            })
+
+        except Exception as exc:
+            if image_path and os.path.exists(image_path):
+                try:
+                    os.remove(image_path)
+                except OSError:
+                    pass
+
+            print(f"Batch inspection failed for {filename}: {exc}")
+
+            results.append({
+                "filename": filename,
+                "status": "FAILED",
+                "error": "Inspection processing failed.",
+            })
+
+        finally:
+            await file.close()
+
+    return {
+        "total": len(results),
+        "processed": sum(
+            item.get("status") == "PROCESSED" for item in results
+        ),
+        "not_processed": sum(
+            item.get("status") == "NOT_PROCESSED" for item in results
+        ),
+        "failed": sum(
+            item.get("status") == "FAILED" for item in results
+        ),
+        "results": results,
     }

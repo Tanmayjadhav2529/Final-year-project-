@@ -3,6 +3,7 @@ import os
 from datetime import datetime, timezone
 
 from PIL import Image
+import numpy as np
 
 from config import UPLOAD_DIR
 from services.classification import classify_detections
@@ -48,7 +49,7 @@ def save_image(image_bytes: bytes, filename: str, inspection_id: str) -> str:
     return file_path
 
 
-def run_inspection(image, model, image_path, inspection_id, confidence_threshold=0.5):
+def run_inspection(image, model, image_path, inspection_id, confidence_threshold=0.5, classifier=None):
     image_filename = os.path.basename(image_path.replace("\\", "/"))
     image_url = f"/uploads/{image_filename}"
 
@@ -94,6 +95,31 @@ def run_inspection(image, model, image_path, inspection_id, confidence_threshold
             })
 
     result = classify_detections(detections, confidence_threshold)
+
+    # EfficientNet refines YOLO's defect class using the detected image crop.
+    # YOLO confidence and bounding-box coordinates remain unchanged.
+    if classifier is not None and result["defects"]:
+        image_bgr = np.asarray(pil_image)[:, :, ::-1].copy()
+
+        for defect in result["defects"]:
+            original_class_name = defect["class_name"]
+            defect["original_class_name"] = original_class_name
+            defect["classifier_confidence"] = None
+
+            try:
+                predicted_class, classifier_confidence = classifier.classify(
+                    image_bgr,
+                    defect["bbox"],
+                )
+
+                if predicted_class and str(predicted_class).lower() != "unknown":
+                    defect["class_name"] = normalize_class_name(predicted_class)
+                    defect["classifier_confidence"] = float(classifier_confidence)
+
+            except Exception as error:
+                print(f"EfficientNet classification failed: {error}")
+                # Keep the original YOLO class if classification fails.
+
 
     record = {
         "id": inspection_id,

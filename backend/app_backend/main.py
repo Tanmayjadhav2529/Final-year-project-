@@ -9,8 +9,12 @@ from config import ALLOWED_ORIGINS, MODEL_PATH, UPLOAD_DIR
 from routers import inspection, analytics, report
 
 
+classifier_service = None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global classifier_service
 
     # ============================================================
     # YOLO MODEL LOADING
@@ -38,6 +42,22 @@ async def lifespan(app: FastAPI):
         print("YOLO inference unavailable.")
 
         app.state.model = None
+
+
+    app.state.classifier = None
+
+    if app.state.model is not None:
+        try:
+            if classifier_service is None:
+                from services.classifier_service import ClassifierService
+                classifier_service = ClassifierService()
+
+            app.state.classifier = classifier_service
+            print("EfficientNet-B2 classifier loaded successfully.")
+        except Exception as error:
+            app.state.classifier = None
+            print(f"EfficientNet classifier unavailable: {error}")
+            print("Continuing with YOLO predictions only.")
 
     yield
 
@@ -75,3 +95,37 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 app.include_router(inspection.router)
 app.include_router(analytics.router)
 app.include_router(report.router)
+
+
+def custom_openapi():
+    from fastapi.openapi.utils import get_openapi
+
+    if app.openapi_schema:
+        return app.openapi_schema
+
+    schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes,
+    )
+
+    request_schema = (
+        schema["paths"]["/inspect/batch/"]["post"]
+        ["requestBody"]["content"]["multipart/form-data"]["schema"]
+    )
+
+    reference = request_schema.get("$ref")
+    if reference:
+        schema_name = reference.split("/")[-1]
+        request_schema = schema["components"]["schemas"][schema_name]
+
+    file_items = request_schema["properties"]["files"]["items"]
+    file_items.pop("contentMediaType", None)
+    file_items["format"] = "binary"
+
+    app.openapi_schema = schema
+    return app.openapi_schema
+
+
+app.openapi = custom_openapi
