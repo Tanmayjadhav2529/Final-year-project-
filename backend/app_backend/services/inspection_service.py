@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from PIL import Image
 import numpy as np
 
-from config import UPLOAD_DIR
+from config import UPLOAD_DIR, CONFIDENCE_THRESHOLD, BAD_THRESHOLD
 from services.classification import classify_detections
 from services.data_service import save_inspection
 
@@ -49,7 +49,8 @@ def save_image(image_bytes: bytes, filename: str, inspection_id: str) -> str:
     return file_path
 
 
-def run_inspection(image, model, image_path, inspection_id, confidence_threshold=0.5, classifier=None):
+def run_inspection(image, model, image_path, inspection_id, classifier=None):
+    confidence_threshold = CONFIDENCE_THRESHOLD
     image_filename = os.path.basename(image_path.replace("\\", "/"))
     image_url = f"/uploads/{image_filename}"
 

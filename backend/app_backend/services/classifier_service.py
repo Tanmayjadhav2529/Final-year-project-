@@ -130,7 +130,7 @@ class ClassifierService:
             for transform in self.tta_transforms:
                 tensor = transform(pil_image).unsqueeze(0).to(self.device)
                 outputs = self.model(tensor)
-                probabilities = torch.softmax(outputs / 1.2, dim=1)
+                probabilities = torch.softmax(outputs / 1, dim=1)
                 all_probabilities.append(probabilities)
 
         average_probabilities = torch.stack(all_probabilities).mean(dim=0)

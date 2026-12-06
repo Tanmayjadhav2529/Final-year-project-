@@ -3,7 +3,6 @@ import React from 'react';
 import {
   Camera,
   Trash2,
-  Sliders,
   Video,
   Square,
   ScanLine
@@ -102,27 +101,7 @@ export default function InspectionControls({
             </button>
           </div>
 
-          {/* Confidence Threshold */}
-          <div className="flex items-center gap-3 bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200">
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-              <Sliders className="w-3.5 h-3.5 text-slate-500" />
-              <span>Confidence Threshold:</span>
-            </div>
-
-            <input
-              type="range"
-              min="0.10"
-              max="0.95"
-              step="0.05"
-              value={confidenceThreshold}
-              onChange={(e) => onChangeThreshold(parseFloat(e.target.value))}
-              className="w-24 sm:w-28 accent-blue-600 cursor-pointer"
-            />
-
-            <span className="font-mono text-xs font-bold text-blue-700 min-w-[36px]">
-              {(confidenceThreshold * 100).toFixed(0)}%
-            </span>
-          </div>
+      
         </div>
       </div>
     </div>

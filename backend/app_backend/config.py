@@ -18,7 +18,11 @@ MODEL_PATH = os.getenv(
 
 # Detection confidence
 CONFIDENCE_THRESHOLD = float(
-    os.getenv("CONFIDENCE_THRESHOLD", "0.5")
+    os.getenv("CONFIDENCE_THRESHOLD", "0.32")
+)
+
+BAD_THRESHOLD = float(
+    os.getenv("BAD_THRESHOLD", "0.2")
 )
 
 DEFAULT_ALLOWED_ORIGINS = (

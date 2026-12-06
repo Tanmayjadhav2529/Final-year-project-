@@ -248,7 +248,6 @@ def _validate_image_bytes(image_bytes: bytes) -> None:
 async def inspect_image(
     request: Request,
     file: UploadFile = File(...),
-    confidence_threshold: float = Query(0.5, ge=0.0, le=1.0),
 ):
 
     # Validate file extension using os.path.splitext (do not trust browser MIME type)
@@ -297,7 +296,6 @@ async def inspect_image(
             model=model,
             image_path=image_path,
             inspection_id=inspection_id,
-            confidence_threshold=confidence_threshold,
             classifier=classifier,
         )
     except HTTPException:
@@ -333,7 +331,6 @@ async def inspect_image(
 async def inspect_batch(
     request: Request,
     files: list[UploadFile] = File(...),
-    confidence_threshold: float = Query(0.5, ge=0.0, le=1.0),
 ):
     if not files:
         raise HTTPException(
@@ -394,7 +391,6 @@ async def inspect_batch(
                 model=model,
                 image_path=image_path,
                 inspection_id=inspection_id,
-                confidence_threshold=confidence_threshold,
                 classifier=classifier,
             )
 

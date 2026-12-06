@@ -31,7 +31,7 @@ export default function InspectionViewer({
   return (
     <div
       ref={containerRef}
-      className="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-2xl flex items-center justify-center group"
+      className="relative w-full aspect-square bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-2xl flex items-center justify-center group"
     >
       {/* Background Reticle / Grid Lines */}
       <div className="absolute inset-0 pointer-events-none opacity-20">

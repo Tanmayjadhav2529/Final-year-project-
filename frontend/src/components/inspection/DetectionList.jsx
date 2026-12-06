@@ -25,15 +25,7 @@ export default function DetectionList({
           </span>
         </div>
 
-        {/* Confidence Threshold control */}
-        {onChangeThreshold && (
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-[11px] text-slate-500 font-medium">Cutoff:</span>
-            <span className="font-mono font-bold text-blue-600 text-xs">
-              {(confidenceThreshold * 100).toFixed(0)}%
-            </span>
-          </div>
-        )}
+        
       </div>
 
       {/* Defect items list */}
