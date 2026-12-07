@@ -153,3 +153,46 @@ API Docs        →  http://localhost:8000/docs
 - 1,800 grayscale images (300 per class, 6 classes)
 - Original size: 200x200, resized to 640x640 for YOLO training
 - Source: Northeastern University, China
+
+## Remaining Tasks
+
+### Batch Upload (Frontend)
+- Create BatchInspectionPage.jsx with route /batch
+- Add to sidebar navigation
+- Multiple image upload up to 10 images
+- Show results in a grid with GOOD/BAD badge per image
+- Next/Previous navigation to go through results
+- Summary bar showing total GOOD and BAD
+- Export results as CSV
+
+### MQTT Integration
+- Connect MQTT broker to backend
+- Publish inspection result after every inspection
+- Publish GOOD/BAD alert to separate topic
+- Show MQTT connection status in System Monitoring page
+
+### Database
+- Replace JSON file storage with MongoDB
+- db/mongo.py is already in the project but not connected
+- Update data_service.py to read/write from MongoDB
+- Update analytics_service.py to query MongoDB
+
+### Alerts Page
+- Show alert when BAD verdict is returned
+- Alert should include timestamp, defect type, confidence
+- Filter by date and defect type
+
+### Inspection History
+- Add defect type filter for 6 defect types
+
+### Settings Page
+- Backend URL configuration
+- MQTT broker URL and port
+- Camera device selection
+
+### Authentication (Optional)
+- Simple login page with username and password
+- JWT token based authentication
+- Protect all API endpoints
+- Role: Admin and Operator
+- Admin can see all history, Operator can only inspect
